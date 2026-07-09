@@ -7,7 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /backend
 
 COPY pyproject.toml uv.lock ./
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /uvx /bin/
 RUN uv sync --locked
 
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY src ./src

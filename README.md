@@ -10,11 +10,73 @@
 2. (Дополнительно) На бэкенде есть возможность неочевидной оптимизации - выполните ее;
 3. (Дополнительно) Разбейте логику фронтенда на слои;
 
+**Что было сделано:**
+Краткий отчет по backend/refactor/review-fix работе: [docs/backend-refactor-summary.md](docs/backend-refactor-summary.md).
+
 **Запуск:**
 1. ```docker compose -f docker-compose.dev.yml up```
-2. ```docker exec -it backend alembic upgrade head```
+
+Миграции выполняет сервис `backend-migrate`; `backend`, `backend-worker` и
+`backend-scheduler` стартуют после успешных миграций и healthy-проверок
+Postgres/Redis.
+
+Postgres внутри Docker доступен как `backend-db:5432`, с хоста - как
+`127.0.0.1:5433`. API и frontend публикуются только на loopback:
+`http://127.0.0.1:8000/docs` и `http://127.0.0.1:3000/test`.
+Celery использует `REDIS_URL=redis://backend-redis:6379/0`. `backend-scheduler`
+запускает celery beat и раз в несколько секунд публикует задачу восстановления
+pending processing jobs, если initial publish после upload не дошел до broker.
+
+Загруженные файлы в dev хранятся в `STORAGE_DIR=/var/lib/sputnik/files` на
+named volume `backend-storage-volume`, отдельно от bind-mounted `/backend`,
+чтобы uvicorn `--reload` не следил за пользовательскими файлами.
+
+Business endpoints защищены feature-gated Bearer auth. В dev auth выключен:
+`API_AUTH_ENABLED=false`. Для shared/staging/prod включите
+`API_AUTH_ENABLED=true` и задайте `API_AUTH_TOKEN`; без токена приложение не
+стартует. Клиент должен отправлять `Authorization: Bearer <token>`.
+
+Upload limits задаются через `UPLOAD_MAX_BYTES` для размера файла в stream и
+`UPLOAD_MAX_REQUEST_BYTES` для раннего отсечения больших HTTP requests по
+`Content-Length`. Файлы больше 10 MB, но меньше `UPLOAD_MAX_BYTES`, не
+отклоняются и по-прежнему помечаются как suspicious business-правилом.
+
+List endpoints ограничены настройками `PAGINATION_DEFAULT_LIMIT` и
+`PAGINATION_MAX_LIMIT`; response shape остается обычным JSON-массивом.
+
+`.env.dev` содержит только dev-defaults и подключается через `env_file`.
+Не используйте эти значения в shared/staging/prod окружениях; для них
+задайте собственный env-файл или переопределения секретов.
+
+В `docker-compose.dev.yml` версии инфраструктурных образов закреплены:
+`postgres:17` и `redis:7.4`; backend image использует закрепленный
+`ghcr.io/astral-sh/uv:0.11.26` вместо `latest`. Для Postgres намеренно
+используется старый mount `backend-db-volume:/var/lib/postgresql`: это
+сохраняет структуру уже созданных PG17 dev-volume, где каталог данных
+находится внутри volume как `data/`, и не требует миграции при обычном
+обновлении compose.
+
+Если локальный volume уже был создан или поврежден запуском
+`postgres:latest`/PostgreSQL 18 или промежуточной конфигурацией с mount
+`/var/lib/postgresql/data`, не переиспользуйте его вслепую. Если данные не
+нужны, удалите только этот dev-volume после остановки compose:
+`docker volume rm sputnik_test_task_backend-db-volume`. Это удалит локальные
+данные dev-базы. Если данные нужны, сначала сделайте dump или перенесите их
+вручную.
 
 
-**Открыть фронт:** ```http://localhost:3000/test``` 
+**Открыть фронт:** ```http://127.0.0.1:3000/test```
 
-**Открыть бэк:** ```http://localhost:8000/docs```
+**Открыть бэк:** ```http://127.0.0.1:8000/docs```
+
+**Backend tooling:**
+
+Из каталога `backend`:
+
+```bash
+uv lock --check
+uv run pytest
+uv run pytest --cov=src --cov-report=term-missing
+uv run ruff check .
+uv run mypy
+```

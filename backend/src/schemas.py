@@ -1,6 +1,17 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
+from src.domain.files import FILE_TITLE_MAX_LENGTH, FILE_TITLE_MIN_LENGTH
+
+FileTitle = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=FILE_TITLE_MIN_LENGTH,
+        max_length=FILE_TITLE_MAX_LENGTH,
+    ),
+]
 
 
 class FileItem(BaseModel):
@@ -21,7 +32,7 @@ class FileItem(BaseModel):
 
 
 class FileUpdate(BaseModel):
-    title: str
+    title: FileTitle
 
 
 class AlertItem(BaseModel):
