@@ -15,6 +15,10 @@ DEFAULT_UPLOAD_MAX_BYTES = 50 * 1024 * 1024
 DEFAULT_UPLOAD_MAX_REQUEST_BYTES = DEFAULT_UPLOAD_MAX_BYTES + 1024 * 1024
 DEFAULT_PAGINATION_LIMIT = 100
 DEFAULT_PAGINATION_MAX_LIMIT = 1000
+DEFAULT_CORS_ALLOWED_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+)
 
 
 class DatabaseSettings(BaseModel):
@@ -105,6 +109,28 @@ class PaginationSettings(BaseModel):
         return self
 
 
+class CorsSettings(BaseModel):
+    allowed_origins: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_CORS_ALLOWED_ORIGINS)
+    )
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def parse_allowed_origins(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def validate_allowed_origins(cls, value: list[str]) -> list[str]:
+        if not value:
+            raise ValueError("must not be empty")
+        if any(not origin.strip() for origin in value):
+            raise ValueError("origins must not be empty")
+        return value
+
+
 class AppSettings(BaseModel):
     database: DatabaseSettings
     redis: RedisSettings = Field(default_factory=RedisSettings)
@@ -112,6 +138,7 @@ class AppSettings(BaseModel):
     auth: AuthSettings = Field(default_factory=AuthSettings)
     upload: UploadSettings = Field(default_factory=UploadSettings)
     pagination: PaginationSettings = Field(default_factory=PaginationSettings)
+    cors: CorsSettings = Field(default_factory=CorsSettings)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> AppSettings:
@@ -153,6 +180,12 @@ class AppSettings(BaseModel):
                     env.get("PAGINATION_MAX_LIMIT", DEFAULT_PAGINATION_MAX_LIMIT),
                 ),
             ),
+            cors=CorsSettings(
+                allowed_origins=cast(
+                    list[str],
+                    env.get("CORS_ALLOWED_ORIGINS", list(DEFAULT_CORS_ALLOWED_ORIGINS)),
+                )
+            ),
         )
 
     @property
@@ -191,6 +224,10 @@ class AppSettings(BaseModel):
     def pagination_max_limit(self) -> int:
         return self.pagination.max_limit
 
+    @property
+    def cors_allowed_origins(self) -> list[str]:
+        return self.cors.allowed_origins
+
 
 @lru_cache
 def get_settings() -> AppSettings:
@@ -205,3 +242,4 @@ UPLOAD_MAX_BYTES = settings.upload_max_bytes
 UPLOAD_MAX_REQUEST_BYTES = settings.upload_max_request_bytes
 PAGINATION_DEFAULT_LIMIT = settings.pagination_default_limit
 PAGINATION_MAX_LIMIT = settings.pagination_max_limit
+CORS_ALLOWED_ORIGINS = settings.cors_allowed_origins

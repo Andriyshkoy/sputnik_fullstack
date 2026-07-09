@@ -19,6 +19,7 @@ os.environ.setdefault("PGPORT", "5432")
 os.environ.setdefault("POSTGRES_DB", "test")
 
 from src.core.settings import (  # noqa: E402
+    DEFAULT_CORS_ALLOWED_ORIGINS,
     DEFAULT_PAGINATION_LIMIT,
     DEFAULT_PAGINATION_MAX_LIMIT,
     DEFAULT_REDIS_URL,
@@ -73,6 +74,26 @@ def test_settings_apply_existing_defaults():
     assert settings.upload_max_request_bytes == DEFAULT_UPLOAD_MAX_REQUEST_BYTES
     assert settings.pagination_default_limit == DEFAULT_PAGINATION_LIMIT
     assert settings.pagination_max_limit == DEFAULT_PAGINATION_MAX_LIMIT
+    assert settings.cors_allowed_origins == list(DEFAULT_CORS_ALLOWED_ORIGINS)
+
+
+def test_cors_allowed_origins_parse_comma_separated_env():
+    settings = AppSettings.from_env(
+        {
+            "POSTGRES_USER": "postgres",
+            "POSTGRES_PASSWORD": "postgres",
+            "POSTGRES_HOST": "backend-db",
+            "POSTGRES_DB": "test",
+            "CORS_ALLOWED_ORIGINS": (
+                "https://app.example.com, https://admin.example.com"
+            ),
+        }
+    )
+
+    assert settings.cors_allowed_origins == [
+        "https://app.example.com",
+        "https://admin.example.com",
+    ]
 
 
 def test_auth_settings_require_token_only_when_enabled():
@@ -163,6 +184,7 @@ def test_importing_settings_does_not_create_storage_dir(tmp_path):
         ("UPLOAD_MAX_REQUEST_BYTES", "0"),
         ("PAGINATION_DEFAULT_LIMIT", "0"),
         ("PAGINATION_MAX_LIMIT", "0"),
+        ("CORS_ALLOWED_ORIGINS", ""),
     ],
 )
 def test_settings_validate_invalid_values(key, value):
