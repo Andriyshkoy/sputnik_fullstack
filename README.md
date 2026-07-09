@@ -11,7 +11,8 @@
 3. (Дополнительно) Разбейте логику фронтенда на слои;
 
 **Что было сделано:**
-Краткий отчет по backend/refactor/review-fix работе: [docs/backend-refactor-summary.md](docs/backend-refactor-summary.md).
+Полный отчет по backend/frontend изменениям: [docs/fullstack-refactor-summary.md](docs/fullstack-refactor-summary.md).
+Детальный backend-only отчет: [docs/backend-refactor-summary.md](docs/backend-refactor-summary.md).
 
 **Запуск:**
 1. ```docker compose -f docker-compose.dev.yml up```

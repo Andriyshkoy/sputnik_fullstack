@@ -7,9 +7,10 @@
 поломки бизнес-логики; дополнительные пункты - оптимизация backend и
 разделение frontend на слои.
 
-В рамках этой работы frontend не менялся. Фокус был на backend: архитектура,
-надежность обработки файлов, хранение, безопасность, миграции, runtime и
-проверки качества.
+Этот документ описывает backend-часть работы. Общий fullstack-отчет по
+backend и frontend находится в [fullstack-refactor-summary.md](fullstack-refactor-summary.md).
+Фокус этого файла: backend architecture, надежность обработки файлов,
+хранение, безопасность, миграции, runtime и проверки качества.
 
 ## Backend архитектура по слоям
 
@@ -18,13 +19,13 @@ Backend разложен по зонам ответственности:
 - `src/api` - FastAPI routes, Bearer auth dependency и адаптация domain errors в
   HTTP responses.
 - `src/core` - настройки приложения и подключение к БД.
-- `src/domain` - бизнес-правила, доменные ошибки, пагинация, статусы
-  processing jobs.
-- `src/domain/services` - чистая доменная логика обработки файла: scan,
-  metadata extraction, terminal alerts, pipeline processing.
+- `src/domain` - чистые доменные правила обработки файла: scan, metadata
+  enrichment rules, terminal alert decisions, доменные ошибки, пагинация и
+  статусы processing jobs.
 - `src/repositories` - доступ к данным через SQLAlchemy.
 - `src/services` - application use cases: загрузка, список, получение,
-  обновление, удаление и download path.
+  обновление, удаление, download path, unit of work и orchestration
+  processing pipeline.
 - `src/storage` - работа с файловым хранилищем, atomic writes, MIME sniffing и
   path guard.
 - `src/workers` - Celery app, dispatch и task entrypoints.
