@@ -34,7 +34,9 @@ named volume `backend-storage-volume`, отдельно от bind-mounted `/back
 Business endpoints защищены feature-gated Bearer auth. В dev auth выключен:
 `API_AUTH_ENABLED=false`. Для shared/staging/prod включите
 `API_AUTH_ENABLED=true` и задайте `API_AUTH_TOKEN`; без токена приложение не
-стартует. Клиент должен отправлять `Authorization: Bearer <token>`.
+стартует. Browser frontend не должен хранить shared API token.
+Для shared/staging/prod задайте `CORS_ALLOWED_ORIGINS` comma-separated списком
+frontend origins, которым разрешен browser-доступ к API.
 
 Upload limits задаются через `UPLOAD_MAX_BYTES` для размера файла в stream и
 `UPLOAD_MAX_REQUEST_BYTES` для раннего отсечения больших HTTP requests по
@@ -68,6 +70,26 @@ List endpoints ограничены настройками `PAGINATION_DEFAULT_L
 **Открыть фронт:** ```http://127.0.0.1:3000/test```
 
 **Открыть бэк:** ```http://127.0.0.1:8000/docs```
+
+**Frontend tooling:**
+
+Из каталога `frontend`:
+
+```bash
+cp .env.example .env.local
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+`NEXT_PUBLIC_API_BASE_URL` должен указывать на URL, доступный браузеру. Для
+локального запуска и Docker dev используйте `http://127.0.0.1:8000`, а не имя
+Docker-сервиса. Не задавайте shared API token через `NEXT_PUBLIC_*`: такие
+значения публичны в browser bundle. Для shared/staging/prod с включенным auth
+нужен server-side proxy/BFF или user/session auth.
 
 **Backend tooling:**
 

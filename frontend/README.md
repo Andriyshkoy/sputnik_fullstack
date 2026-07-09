@@ -1,83 +1,53 @@
-# With Docker
+# Sputnik frontend
 
-This examples shows how to use Docker with Next.js based on the [deployment documentation](https://nextjs.org/docs/deployment#docker-image). Additionally, it contains instructions for deploying to Google Cloud Run. However, you can use any container-based deployment host.
+Next.js frontend for the file exchange MVP. The app is served under `/test`, so the local URL is `http://127.0.0.1:3000/test`.
 
-## How to use
+## Environment
 
-Execute [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app) with [npm](https://docs.npmjs.com/cli/init), [Yarn](https://yarnpkg.com/lang/en/docs/cli/create/), [pnpm](https://pnpm.io) or [bun](https://bun.sh/docs/cli/bun-create) to bootstrap the example:
-
-```bash
-npx create-next-app --example with-docker nextjs-docker
-```
+Create a local env file from the example:
 
 ```bash
-yarn create next-app --example with-docker nextjs-docker
+cp .env.example .env.local
 ```
+
+Variables:
+
+- `NEXT_PUBLIC_API_BASE_URL` - browser-visible backend API URL. For local and Docker dev use `http://127.0.0.1:8000`, not a Docker service name.
+
+`NEXT_PUBLIC_*` values are embedded by Next.js during build. Rebuild the frontend image after changing them for Docker.
+Do not put shared API tokens in `NEXT_PUBLIC_*` variables: they are public in the browser bundle. For auth-enabled shared/staging/prod environments, use a server-side proxy/BFF or user/session auth. The browser frontend must not store a shared API token.
+
+## Commands
 
 ```bash
-pnpm create next-app --example with-docker nextjs-docker
-```
-
-```bash
-bun create next-app --example with-docker nextjs-docker
-```
-
-## Using Docker
-
-1. [Install Docker](https://docs.docker.com/get-docker/) on your machine.
-1. Build your container: 
-    ```bash
-    # For npm, pnpm or yarn
-    docker build -t nextjs-docker .
-    
-    # For bun
-    docker build -f Dockerfile.bun -t nextjs-docker .
-    ```
-1. Run your container: `docker run -p 3000:3000 nextjs-docker`.
-
-You can view your images created with `docker images`.
-
-### In existing projects
-
-To add Docker support, copy [`Dockerfile`](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile) to the project root. If using Bun, copy [`Dockerfile.bun`](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile.bun) instead. Then add the following to next.config.js:
-
-```js
-// next.config.js
-module.exports = {
-  // ... rest of the configuration.
-  output: "standalone",
-};
-```
-
-This will build the project as a standalone app inside the Docker image.
-
-## Deploying to Google Cloud Run
-
-1. Install the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) so you can use `gcloud` on the command line.
-1. Run `gcloud auth login` to log in to your account.
-1. [Create a new project](https://cloud.google.com/run/docs/quickstarts/build-and-deploy) in Google Cloud Run (e.g. `nextjs-docker`). Ensure billing is turned on.
-1. Build your container image using Cloud Build: `gcloud builds submit --tag gcr.io/PROJECT-ID/helloworld --project PROJECT-ID`. This will also enable Cloud Build for your project.
-1. Deploy to Cloud Run: `gcloud run deploy --image gcr.io/PROJECT-ID/helloworld --project PROJECT-ID --platform managed --allow-unauthenticated`. Choose a region of your choice.
-
-   - You will be prompted for the service name: press Enter to accept the default name, `helloworld`.
-   - You will be prompted for [region](https://cloud.google.com/run/docs/quickstarts/build-and-deploy#follow-cloud-run): select the region of your choice, for example `us-central1`.
-
-## Running Locally
-
-First, run the development server:
-
-```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-bun run dev
+npm run lint
+npm run typecheck
+npm run test
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run check` runs lint, typecheck, and tests.
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+## Docker
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+From the repository root:
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+```bash
+docker compose -f docker-compose.dev.yml up --build frontend
+```
+
+The compose build passes `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000` so browser requests go to the host-published backend at `http://127.0.0.1:8000`.
+
+For a direct image build:
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 \
+  -t sputnik-frontend \
+  .
+docker run --rm -p 3000:3000 sputnik-frontend
+```
+
+Open `http://127.0.0.1:3000/test`.
