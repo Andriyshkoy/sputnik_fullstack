@@ -3,7 +3,7 @@ import nextTypescript from "eslint-config-next/typescript";
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [".next/**", "coverage/**", "node_modules/**", "next-env.d.ts"],
   },
   ...nextCoreWebVitals,
   ...nextTypescript,

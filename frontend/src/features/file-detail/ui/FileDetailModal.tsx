@@ -100,7 +100,9 @@ export function FileDetailModal({
 
         {isLoading ? (
           <div className="d-flex justify-content-center py-5">
-            <Spinner animation="border" />
+            <Spinner animation="border" role="status" aria-label="Загрузка деталей файла">
+              <span className="visually-hidden">Загрузка деталей файла</span>
+            </Spinner>
           </div>
         ) : file ? (
           <div className="d-flex flex-column gap-4">

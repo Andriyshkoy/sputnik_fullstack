@@ -12,27 +12,31 @@ const UPLOAD_ERROR_MESSAGE = "Не удалось загрузить файл";
 
 export type UseUploadFileOptions = {
   onUploaded: (file: StoredFile) => void;
-  onError: (message: string) => void;
   onHide: () => void;
 };
 
 export type UseUploadFileResult = {
   title: string;
   selectedFile: File | null;
+  error: string | null;
   isSubmitting: boolean;
   setTitle: (title: string) => void;
   setSelectedFile: (file: File | null) => void;
+  reset: () => void;
   submit: () => Promise<boolean>;
 };
 
-export function useUploadFile({
-  onUploaded,
-  onError,
-  onHide,
-}: UseUploadFileOptions): UseUploadFileResult {
+export function useUploadFile({ onUploaded, onHide }: UseUploadFileOptions): UseUploadFileResult {
   const [title, setTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const reset = useCallback(() => {
+    setTitle("");
+    setSelectedFile(null);
+    setError(null);
+  }, []);
 
   const submit = useCallback(async () => {
     if (isSubmitting) {
@@ -42,15 +46,16 @@ export function useUploadFile({
     const trimmedTitle = title.trim();
 
     if (!trimmedTitle || !selectedFile) {
-      onError(EMPTY_FORM_MESSAGE);
+      setError(EMPTY_FORM_MESSAGE);
       return false;
     }
 
     if (trimmedTitle.length > MAX_TITLE_LENGTH) {
-      onError("Название не должно быть длиннее 255 символов");
+      setError("Название не должно быть длиннее 255 символов");
       return false;
     }
 
+    setError(null);
     setIsSubmitting(true);
 
     try {
@@ -59,25 +64,26 @@ export function useUploadFile({
         file: selectedFile,
       });
 
-      setTitle("");
-      setSelectedFile(null);
+      reset();
       onHide();
       onUploaded(file);
       return true;
     } catch (error) {
-      onError(getApiErrorMessage(error, UPLOAD_ERROR_MESSAGE));
+      setError(getApiErrorMessage(error, UPLOAD_ERROR_MESSAGE));
       return false;
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, onError, onHide, onUploaded, selectedFile, title]);
+  }, [isSubmitting, onHide, onUploaded, reset, selectedFile, title]);
 
   return {
     title,
     selectedFile,
+    error,
     isSubmitting,
     setTitle,
     setSelectedFile,
+    reset,
     submit,
   };
 }

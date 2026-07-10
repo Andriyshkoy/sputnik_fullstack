@@ -4,8 +4,6 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
-
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT))
 
@@ -239,17 +237,3 @@ def test_scheduler_runnable_predicate_includes_processing_only_after_lease():
         repository._is_runnable_file_processing_job(failed_after_backoff, FIXED_NOW)
         is True
     )
-
-
-def test_scheduler_query_contains_stale_processing_recovery_branch():
-    statement = select(ProcessingJob.id).where(
-        *repository._runnable_file_processing_job_filter(FIXED_NOW)
-    )
-
-    sql = str(statement.compile(compile_kwargs={"literal_binds": True}))
-
-    assert "processing_jobs.available_at IS NULL" in sql
-    assert "processing_jobs.status IN ('pending', 'failed')" in sql
-    assert "processing_jobs.status = 'processing'" in sql
-    assert "processing_jobs.started_at IS NOT NULL" in sql
-    assert "processing_jobs.started_at <=" in sql

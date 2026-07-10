@@ -83,6 +83,7 @@ npm run dev
 npm run lint
 npm run typecheck
 npm run test
+npm run test:coverage
 npm run build
 ```
 
@@ -102,4 +103,10 @@ uv run pytest
 uv run pytest --cov=src --cov-report=term-missing
 uv run ruff check .
 uv run mypy
+```
+
+Из корня репозитория тот же coverage gate можно запускать так:
+
+```bash
+uv run --project backend pytest backend/tests --cov=backend/src --cov-report=term-missing
 ```

@@ -71,6 +71,23 @@ def test_readonly_session_closes_without_commit_or_rollback_on_success():
     assert session.rollbacks == 0
 
 
+def test_readonly_session_rolls_back_and_closes_on_body_exception():
+    session = FakeSession()
+    session_factory, context = make_session_factory(session)
+
+    async def run():
+        async with uow.readonly_session(session_factory):
+            raise ValueError("readonly failed")
+
+    with pytest.raises(ValueError, match="readonly failed"):
+        asyncio.run(run())
+
+    assert context.exited is True
+    assert context.exit_exc_type is ValueError
+    assert session.commits == 0
+    assert session.rollbacks == 1
+
+
 def test_transactional_session_commits_once_after_successful_block():
     session = FakeSession()
     session_factory, context = make_session_factory(session)

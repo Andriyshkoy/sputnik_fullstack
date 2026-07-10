@@ -102,9 +102,11 @@ export function FileDashboardPage() {
     const isSelectedTarget = selectedFile?.id === file.id;
     const isDeleted = isSelectedTarget ? await deleteSelectedFile() : await deleteFileFromList(file);
 
-    if (isDeleted) {
-      setDeleteTarget(null);
+    if (!isDeleted) {
+      return;
     }
+
+    setDeleteTarget(null);
   };
 
   return (
@@ -200,7 +202,6 @@ export function FileDashboardPage() {
         show={showUploadModal}
         onHide={() => setShowUploadModal(false)}
         onUploaded={handleFileUploaded}
-        onError={setErrorMessage}
         disabled={isRefreshing}
       />
       <FileDetailModal

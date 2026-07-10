@@ -25,10 +25,20 @@ npm run dev
 npm run lint
 npm run typecheck
 npm run test
+npm run test:coverage
 npm run build
 ```
 
-`npm run check` runs lint, typecheck, and tests.
+`npm run check` runs lint, typecheck, and coverage-enforced tests.
+
+## Upload UX
+
+Upload validation and API errors are local to the upload modal and render inside
+the open modal. Closing with Cancel, the header close button, or the backdrop
+resets the title, selected file, and local error. Failed uploads keep the
+current title and file selected so the user can retry; successful uploads keep
+the existing behavior by resetting the form, closing the modal, and refreshing
+the dashboard. This closes legacy UX debt from the original frontend.
 
 ## Docker
 

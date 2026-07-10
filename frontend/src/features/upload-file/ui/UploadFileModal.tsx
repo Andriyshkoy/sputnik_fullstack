@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { Button, Form, Modal, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner } from "react-bootstrap";
 
 import type { StoredFile } from "../../../entities/file";
 import { useUploadFile } from "../model/use-upload-file";
@@ -11,7 +11,6 @@ export type UploadFileModalProps = {
   show: boolean;
   onHide: () => void;
   onUploaded: (file: StoredFile) => void;
-  onError: (message: string) => void;
   disabled?: boolean;
 };
 
@@ -19,18 +18,22 @@ export function UploadFileModal({
   show,
   onHide,
   onUploaded,
-  onError,
   disabled = false,
 }: UploadFileModalProps) {
   const titleControlId = useId();
   const fileControlId = useId();
   const [fileInputKey, setFileInputKey] = useState(0);
-  const { title, isSubmitting, setTitle, setSelectedFile, submit } = useUploadFile({
+  const { title, error, isSubmitting, setTitle, setSelectedFile, reset, submit } = useUploadFile({
     onUploaded,
-    onError,
     onHide,
   });
   const isDisabled = disabled || isSubmitting;
+
+  const handleHide = () => {
+    reset();
+    setFileInputKey((key) => key + 1);
+    onHide();
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,12 +45,14 @@ export function UploadFileModal({
   };
 
   return (
-    <Modal show={show} onHide={isDisabled ? undefined : onHide} centered>
+    <Modal show={show} onHide={isDisabled ? undefined : handleHide} centered>
       <Form onSubmit={handleSubmit}>
         <Modal.Header closeButton={!isDisabled}>
           <Modal.Title>Добавить файл</Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          {error ? <Alert variant="danger">{error}</Alert> : null}
+
           <Form.Group controlId={titleControlId} className="mb-3">
             <Form.Label>Название</Form.Label>
             <Form.Control
@@ -74,7 +79,7 @@ export function UploadFileModal({
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="outline-secondary" onClick={onHide} disabled={isDisabled}>
+          <Button variant="outline-secondary" onClick={handleHide} disabled={isDisabled}>
             Отмена
           </Button>
           <Button type="submit" variant="primary" disabled={isDisabled}>

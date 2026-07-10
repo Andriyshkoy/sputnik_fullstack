@@ -196,6 +196,14 @@ Frontend теперь организован так:
 когда пользователь находился на другой странице и не видел только что
 загруженный файл.
 
+Отдельно закрыт UX-долг upload modal, унаследованный от исходного frontend:
+validation/API ошибки больше не уходят в общий dashboard alert, а остаются
+локальными для modal и показываются внутри открытого modal. Закрытие через
+cancel, header close или backdrop сбрасывает title/file/error. Failed upload
+сохраняет введенное название и выбранный файл для retry, а successful upload
+оставляет прежнее поведение: форма сбрасывается, modal закрывается, dashboard
+обновляется.
+
 ### Frontend API и безопасность конфигурации
 
 Добавлен общий `apiRequest` с:
@@ -250,13 +258,19 @@ uv run ruff check .
 uv run mypy
 ```
 
+Root-level backend coverage gate:
+
+```bash
+uv run --project backend pytest backend/tests --cov=backend/src --cov-report=term-missing
+```
+
 Frontend quality gates:
 
 ```bash
 cd frontend
 npm run lint
 npm run typecheck
-npm run test
+npm run test:coverage
 npm run build
 npm audit --audit-level=moderate
 ```
@@ -275,8 +289,9 @@ backend workflow `upload -> detail -> patch -> download -> delete` прошел
 
 Последний зафиксированный результат проверок:
 
-- frontend: lint/typecheck/test/build/audit прошли, 6 test files и 18 tests;
-- backend: `pytest backend/tests` прошел, 129 tests;
+- frontend: lint/typecheck/test/build/audit прошли, 22 test files и 141 tests,
+  coverage 100%;
+- backend: `pytest backend/tests` прошел, 176 tests, coverage 95.65%;
 - backend: `ruff check backend` и `mypy backend/src` прошли;
 - compose config и frontend Docker build прошли.
 

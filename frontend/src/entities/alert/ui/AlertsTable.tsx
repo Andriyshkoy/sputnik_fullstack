@@ -15,7 +15,9 @@ export function AlertsTable({ alerts, isLoading, onOpenFile }: AlertsTableProps)
   if (isLoading) {
     return (
       <div className="d-flex justify-content-center py-5">
-        <Spinner animation="border" />
+        <Spinner animation="border" role="status" aria-label="Загрузка алертов">
+          <span className="visually-hidden">Загрузка алертов</span>
+        </Spinner>
       </div>
     );
   }

@@ -22,6 +22,12 @@ describe("parseApiErrorDetail", () => {
       "query.limit: int_parsing; Validation error",
     );
   });
+
+  it("ignores validation arrays with invalid item shapes", () => {
+    expect(parseApiErrorDetail(["not a validation object"])).toBeUndefined();
+    expect(parseApiErrorDetail([{ loc: "body", msg: "Invalid location shape" }])).toBeUndefined();
+    expect(parseApiErrorDetail([{ loc: ["body"], msg: 400 }])).toBeUndefined();
+  });
 });
 
 describe("getApiErrorMessage", () => {
@@ -32,6 +38,16 @@ describe("getApiErrorMessage", () => {
   it("uses the fallback for unparseable errors", () => {
     expect(getApiErrorMessage({ detail: { reason: "unknown shape" } }, "Upload failed")).toBe(
       "Upload failed",
+    );
+  });
+
+  it("uses the fallback for empty ApiError and Error messages", () => {
+    const apiError = new ApiError(500, "Server failed");
+    apiError.message = "";
+
+    expect(getApiErrorMessage(apiError, "Fallback API failure")).toBe("Fallback API failure");
+    expect(getApiErrorMessage(new Error(""), "Fallback generic failure")).toBe(
+      "Fallback generic failure",
     );
   });
 });

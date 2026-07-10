@@ -135,6 +135,12 @@ uv run mypy
 uv export --locked --no-dev --format requirements-txt --output-file /tmp/sputnik-backend-requirements.txt && uvx pip-audit -r /tmp/sputnik-backend-requirements.txt --no-deps --disable-pip
 ```
 
+Из корня репозитория coverage gate запускается командой:
+
+```bash
+uv run --project backend pytest backend/tests --cov=backend/src --cov-report=term-missing
+```
+
 Runtime smoke для Docker:
 
 ```bash

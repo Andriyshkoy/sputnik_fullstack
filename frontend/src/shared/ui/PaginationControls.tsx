@@ -44,18 +44,10 @@ export function PaginationControls({
   const rangeEnd = safeItemsCount === 0 ? 0 : safeOffset + safeItemsCount;
 
   const handlePrevious = () => {
-    if (!canGoPrevious) {
-      return;
-    }
-
     onPageChange(Math.max(0, safeOffset - safeLimit));
   };
 
   const handleNext = () => {
-    if (!canGoNext) {
-      return;
-    }
-
     onPageChange(safeOffset + safeLimit);
   };
 

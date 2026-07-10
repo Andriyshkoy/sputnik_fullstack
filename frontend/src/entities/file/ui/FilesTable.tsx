@@ -30,7 +30,9 @@ export function FilesTable({
   if (isLoading) {
     return (
       <div className="d-flex justify-content-center py-5">
-        <Spinner animation="border" />
+        <Spinner animation="border" role="status" aria-label="Загрузка файлов">
+          <span className="visually-hidden">Загрузка файлов</span>
+        </Spinner>
       </div>
     );
   }
